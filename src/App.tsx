@@ -1,121 +1,62 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { useRef, useState } from 'react'
 import './App.css'
 
+type Screen = 'menu' | 'new' | 'settings' | 'credits'
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [screen, setScreen] = useState<Screen>('menu')
+  const [largeText, setLargeText] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const trigger = useRef<HTMLButtonElement | null>(null)
+
+  function navigate(next: Screen, source?: HTMLButtonElement) {
+    if (source) trigger.current = source
+    setScreen(next)
+    requestAnimationFrame(() => {
+      if (next === 'menu') trigger.current?.focus()
+      else heading.current?.focus()
+    })
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+    <main className={`manuscript${largeText ? ' large-text' : ''}`} onKeyDown={(event) => {
+      if (event.key === 'Escape' && screen !== 'menu') navigate('menu')
+    }}>
+      <header className="masthead">
+        <span className="edition">Bellringer · 0.0.1</span>
+        <svg className="seal" viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="40" r="37" fill="none" stroke="currentColor" />
+          <circle cx="40" cy="40" r="32" fill="none" stroke="currentColor" strokeDasharray="1 4" />
+          <path d="M40 14v52M26 30h28M33 55h14" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M12 40h8m40 0h8" stroke="currentColor" />
+        </svg>
+        <h1>LIBER VERITATIS</h1>
+        <p className="motto">The truth is not found. It is revealed.</p>
+      </header>
+
+      <section className="folio" aria-labelledby="screen-title">
+        <h2 id="screen-title" ref={heading} tabIndex={-1}>
+          {screen === 'menu' ? 'Main menu' : screen === 'new' ? 'New game' : screen === 'settings' ? 'Settings' : 'Credits'}
+        </h2>
+        {screen === 'menu' ? (
+          <nav aria-label="Main menu" className="menu">
+            <button type="button" onClick={(event) => navigate('new', event.currentTarget)}>New Game</button>
+            <button type="button" disabled>Continue <small>Not available yet</small></button>
+            <button type="button" onClick={(event) => navigate('settings', event.currentTarget)}>Settings</button>
+            <button type="button" onClick={(event) => navigate('credits', event.currentTarget)}>Credits</button>
+          </nav>
+        ) : (
+          <div className="panel">
+            {screen === 'new' && <p>The narrative engine is not yet implemented. This edition introduces the game's visual foundation.</p>}
+            {screen === 'settings' && <label className="setting"><input type="checkbox" checked={largeText} onChange={(event) => setLargeText(event.target.checked)} /> Larger interface text</label>}
+            {screen === 'credits' && <p>LIBER VERITATIS · Bellringer. An independent narrative RPG in early development.</p>}
+            <button type="button" onClick={() => navigate('menu')}>Return to main menu</button>
+          </div>
+        )}
       </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <footer>Development edition · Narrative systems forthcoming</footer>
+    </main>
   )
 }
 
