@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { availableChoices, choose, startGame } from '../engine/narrative.ts'
 import type { GameState } from '../engine/narrative.ts'
+import { clockAt, HOURS } from '../engine/clock.ts'
 import { silentBell } from '../content/silentBell.ts'
 import { evidenceNotes, decisionNotes } from '../content/journal.ts'
 
@@ -8,6 +9,7 @@ type Props = { state: GameState; onChange: (state: GameState) => void; saveOk: b
 
 export default function Narrative({ state, onChange, saveOk, largeText, onExit }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
+  const clock = clockAt(state.elapsed)
   const scene = silentBell.scenes[state.scene]
   useEffect(() => { heading.current?.focus() }, [state.scene])
   const text = scene.evidenceText && state.evidence.includes(scene.evidenceText.evidence) ? scene.evidenceText.text : scene.text
@@ -15,7 +17,7 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
     <main className={`game-shell${largeText ? ' large-text' : ''}`} onKeyDown={event => { if (event.key === 'Escape') onExit() }}>
       <header className="game-header">
         <h1>LIBER VERITATIS</h1>
-        <span className="edition">Day I · Matins</span>
+        <span className="edition">Day {clock.day} · {clock.hour}</span>
         <button type="button" onClick={onExit}>Return to main menu</button>
       </header>
       <div className="game-grid">
@@ -24,8 +26,9 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
           <dl className="narrative-status" aria-live="polite">
             <div><dt>Grace change</dt><dd>{state.grace >= 0 ? '+' : ''}{state.grace}</dd></div>
             <div><dt>Evidence</dt><dd>{state.evidence.length}</dd></div>
-            <div><dt>Canonical Hour</dt><dd>Matins</dd></div>
+            <div><dt>Canonical Hour</dt><dd>{clock.hour}</dd></div>
           </dl>
+          <ol className="canonical-cycle" aria-label="Canonical hours">{HOURS.map((hour, i) => <li key={hour} aria-current={i === clock.index ? 'step' : undefined}>{hour}</li>)}</ol>
           <p role="status" className={saveOk ? 'save-status' : 'save-error'}>{saveOk ? 'Progress saved locally' : 'Unable to save. Browser storage unavailable.'}</p>
         </aside>
         <article className="narrative game-story" aria-label="The Silent Bell">
@@ -34,7 +37,7 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
           <p className="story-text">{text}</p>
           <div className="menu">
             {availableChoices(silentBell, state).map((choice, index) => (
-              <button key={choice.id} type="button" onClick={() => onChange(choose(silentBell, state, choice.id))}><span aria-hidden="true" className="choice-number">{String(index + 1).padStart(2, '0')}.</span>{choice.label}</button>
+              <button key={choice.id} type="button" onClick={() => onChange(choose(silentBell, state, choice.id))}><span aria-hidden="true" className="choice-number">{String(index + 1).padStart(2, '0')}.</span><span className="choice-label">{choice.label}</span>{!!choice.timeCost && <small className="choice-time">+{choice.timeCost} {choice.timeCost === 1 ? 'watch' : 'watches'}</small>}</button>
             ))}
             {scene.choices.length === 0 && <button type="button" onClick={() => { if (window.confirm('Restart and replace your saved progress?')) onChange(startGame(silentBell)) }}>Restart scenario</button>}
           </div>
