@@ -19,3 +19,21 @@ LIBER VERITATIS is a browser-based narrative RPG focused on investigation, moral
 ## Status
 
 🚧 Early development
+
+## Development
+
+Use Node.js 24 LTS and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Before submitting changes:
+
+```sh
+npm run lint
+npm run build
+```
+
+The current application is the Vite starter. Gameplay systems are planned, not implemented.
