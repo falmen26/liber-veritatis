@@ -79,3 +79,10 @@ footer { font-size: .75rem; color: var(--muted); }
   .game-story { min-height: auto; }
   .game-header button { width: 100%; }
 }
+
+.canonical-cycle { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .2rem; font-size: .85em; color: var(--muted); }
+.canonical-cycle li { padding: .2rem .5rem; border-inline-start: 2px solid transparent; }
+.canonical-cycle li[aria-current="step"] { border-color: var(--gold); color: var(--parchment); background: var(--umber); font-weight: bold; }
+.choice-label { flex: 1; }
+.choice-time { color: var(--muted); font-size: .75em; white-space: nowrap; }
+@media (max-width: 650px) { .canonical-cycle { grid-template-columns: repeat(4, minmax(0, 1fr)); } .canonical-cycle li { padding: .2rem; overflow-wrap: anywhere; } .game-story button { flex-wrap: wrap; } }
