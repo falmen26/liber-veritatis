@@ -1,30 +1,36 @@
-export type Condition = { kind: 'missingEvidence'; evidence: string }
+import { advanceClock, clockAt } from './clock.ts'
+import type { CanonicalHour } from './clock.ts'
+
+export type Condition = { kind: 'missingEvidence'; evidence: string } | { kind: 'atHour'; hour: CanonicalHour }
 export type Effect = { kind: 'grace'; delta: number } | { kind: 'evidence'; evidence: string }
-export type Choice = { id: string; label: string; next: string; condition?: Condition; effects?: readonly Effect[] }
+export type Choice = { id: string; label: string; next: string; condition?: Condition; timeCost?: number; effects?: readonly Effect[] }
 export type Scene = { title: string; text: string; choices: readonly Choice[]; evidenceText?: { evidence: string; text: string } }
 export type Story = { start: string; scenes: Readonly<Record<string, Scene>> }
-export type GameState = { scene: string; grace: number; evidence: readonly string[]; history: readonly string[] }
+export type GameState = { scene: string; elapsed: number; grace: number; evidence: readonly string[]; history: readonly string[] }
 
 export function startGame(story: Story): GameState {
   if (!Object.hasOwn(story.scenes, story.start)) throw new Error('Invalid starting scene')
-  return { scene: story.start, grace: 0, evidence: [], history: [] }
+  return { scene: story.start, elapsed: 0, grace: 0, evidence: [], history: [] }
 }
 
 export function availableChoices(story: Story, state: GameState): readonly Choice[] {
   return (story.scenes[state.scene]?.choices ?? []).filter(choice =>
-    !choice.condition || !state.evidence.includes(choice.condition.evidence))
+    !choice.condition || (choice.condition.kind === 'missingEvidence' ? !state.evidence.includes(choice.condition.evidence) : clockAt(state.elapsed).hour === choice.condition.hour))
 }
 
 export function choose(story: Story, state: GameState, choiceId: string): GameState {
   const choice = availableChoices(story, state).find(item => item.id === choiceId)
   if (!choice || !Object.hasOwn(story.scenes, choice.next)) return state
+  let elapsed: number
+  try { elapsed = advanceClock(state.elapsed, choice.timeCost ?? 0) }
+  catch { return state }
   let grace = state.grace
   const evidence = new Set(state.evidence)
   for (const effect of choice.effects ?? []) {
     if (effect.kind === 'grace') grace += effect.delta
     else evidence.add(effect.evidence)
   }
-  return { scene: choice.next, grace, evidence: [...evidence], history: [...state.history, choice.id] }
+  return { scene: choice.next, elapsed, grace, evidence: [...evidence], history: [...state.history, choice.id] }
 }
 
 export function validateStory(story: Story): string[] {
@@ -35,6 +41,7 @@ export function validateStory(story: Story): string[] {
     for (const choice of scene.choices) {
       if (ids.has(choice.id)) errors.push(`Duplicate choice ${id}/${choice.id}`)
       ids.add(choice.id)
+      if (choice.timeCost !== undefined && (!Number.isSafeInteger(choice.timeCost) || choice.timeCost < 0)) errors.push(`Invalid time cost ${id}/${choice.id}`)
       if (!Object.hasOwn(story.scenes, choice.next)) errors.push(`Missing destination ${choice.next}`)
     }
   }
