@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import './App.css'
+import Narrative from './components/Narrative.tsx'
 
 type Screen = 'menu' | 'new' | 'settings' | 'credits'
 
@@ -47,7 +48,7 @@ function App() {
           </nav>
         ) : (
           <div className="panel">
-            {screen === 'new' && <p>The narrative engine is not yet implemented. This edition introduces the game's visual foundation.</p>}
+            {screen === 'new' && <Narrative />}
             {screen === 'settings' && <label className="setting"><input type="checkbox" checked={largeText} onChange={(event) => setLargeText(event.target.checked)} /> Larger interface text</label>}
             {screen === 'credits' && <p>LIBER VERITATIS · Bellringer. An independent narrative RPG in early development.</p>}
             <button type="button" onClick={() => navigate('menu')}>Return to main menu</button>
@@ -55,7 +56,7 @@ function App() {
         )}
       </section>
 
-      <footer>Development edition · Narrative systems forthcoming</footer>
+      <footer>Development edition · The Silent Bell</footer>
     </main>
   )
 }
