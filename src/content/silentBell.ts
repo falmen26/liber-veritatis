@@ -1,7 +1,7 @@
 import type { Choice, Story } from '../engine/narrative.ts'
 
-const inspect: Choice = { id: 'inspect', label: 'Examine the bell rope', next: 'inspect', condition: { kind: 'missingEvidence', evidence: 'torn-parchment' }, effects: [{ kind: 'evidence', evidence: 'torn-parchment' }] }
-const leave: Choice = { id: 'leave', label: 'Leave the chapel', next: 'ending' }
+const inspect: Choice = { id: 'inspect', label: 'Examine the bell rope', timeCost: 2, next: 'inspect', condition: { kind: 'missingEvidence', evidence: 'torn-parchment' }, effects: [{ kind: 'evidence', evidence: 'torn-parchment' }] }
+const leave: Choice = { id: 'leave', label: 'Leave the chapel', timeCost: 1, next: 'ending' }
 
 export const silentBell: Story = {
   start: 'opening',
@@ -10,9 +10,9 @@ export const silentBell: Story = {
       title: 'The Silent Bell',
       text: 'The monastery bell has not sounded. Beyond the cloister, a solitary candle burns in the chapel. Something is amiss.',
       choices: [
-        { id: 'pray', label: 'Kneel and pray', next: 'prayer', effects: [{ kind: 'grace', delta: 1 }] },
+        { id: 'pray', label: 'Kneel and pray', timeCost: 1, next: 'prayer', effects: [{ kind: 'grace', delta: 1 }] },
         inspect,
-        { id: 'question', label: 'Question the sacristan', next: 'question' },
+        { id: 'question', label: 'Question the sacristan', timeCost: 1, next: 'question' },
       ],
     },
     prayer: { title: 'A Moment of Devotion', text: 'You kneel before the altar. For a moment, the weight of uncertainty gives way to silence.', choices: [inspect, leave] },
