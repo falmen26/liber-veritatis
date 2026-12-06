@@ -1,9 +1,9 @@
 name: Narrative validation
 on:
   push:
-    branches: [bellringer/narrative-engine, main]
+    branches: [bellringer/narrative-engine, bellringer/gameplay-systems, main]
   pull_request:
-    branches: [main, bellringer/visual-identity]
+    branches: [main, bellringer/visual-identity, bellringer/narrative-engine]
 permissions:
   contents: read
 jobs:
@@ -19,4 +19,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
-      - run: node --test tests/narrative.test.mjs
+      - run: node --test tests/*.test.mjs
+      - run: npm audit --audit-level=high
