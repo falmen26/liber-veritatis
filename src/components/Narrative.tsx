@@ -14,6 +14,7 @@ import { codexEntries } from '../content/codex.ts'
 type Props = { state: GameState; onChange: (state: GameState) => void; onRestart: () => void; saveOk: boolean; largeText: boolean; onExit: () => void; audioEnabled: boolean; audioStatus: string; onAudioResume: () => void; onAudioToggle: () => void }
 
 export default function Narrative({ state, onChange, onRestart, saveOk, largeText, onExit, audioEnabled, audioStatus, onAudioResume, onAudioToggle }: Props) {
+  const [confirmRestart, setConfirmRestart] = useState(false)
   const [reference, setReference] = useState<'journal' | 'codex' | 'inventory' | 'interior'>('journal')
   const codexCount = unlockedEntries(codexEntries, state).length
   const heading = useRef<HTMLHeadingElement>(null)
@@ -22,7 +23,7 @@ export default function Narrative({ state, onChange, onRestart, saveOk, largeTex
   useEffect(() => { heading.current?.focus() }, [state.scene])
   const text = scene.evidenceText && state.evidence.includes(scene.evidenceText.evidence) ? scene.evidenceText.text : scene.text
   return (
-    <main className={`game-shell${largeText ? ' large-text' : ''}`} onKeyDown={event => { if (event.key === 'Escape') { if (reference !== 'journal') setReference('journal'); else onExit() } }}>
+    <main className={`game-shell${largeText ? ' large-text' : ''}`} onKeyDown={event => { if (event.key === 'Escape') { if (confirmRestart) setConfirmRestart(false); else if (reference !== 'journal') setReference('journal'); else onExit() } }}>
       <header className="game-header">
         <h1>LIBER VERITATIS</h1>
         <span className="edition">Day {clock.day} · {clock.hour}</span>
@@ -49,7 +50,13 @@ export default function Narrative({ state, onChange, onRestart, saveOk, largeTex
             {availableChoices(silentBell, state).map((choice, index) => (
               <button key={choice.id} type="button" onClick={() => onChange(choose(silentBell, state, choice.id))}><span aria-hidden="true" className="choice-number">{String(index + 1).padStart(2, '0')}.</span><span className="choice-label">{choice.label}</span>{!!choice.timeCost && <small className="choice-time">+{choice.timeCost} {choice.timeCost === 1 ? 'watch' : 'watches'}</small>}</button>
             ))}
-            {scene.choices.length === 0 && <button type="button" onClick={() => { if (window.confirm('Restart and replace your saved progress?')) onRestart() }}>Restart scenario</button>}
+            {scene.choices.length === 0 && (confirmRestart ? (
+              <div className="menu" role="group" aria-label="Confirm scenario restart">
+                <p>Restart and replace your saved progress?</p>
+                <button type="button" onClick={() => { setConfirmRestart(false); setReference('journal'); onRestart() }}>Confirm restart</button>
+                <button type="button" onClick={() => setConfirmRestart(false)}>Cancel</button>
+              </div>
+            ) : <button type="button" onClick={() => setConfirmRestart(true)}>Restart scenario</button>)}
           </div>
         </article>
         <aside className="game-journal" aria-labelledby="journal-heading">
