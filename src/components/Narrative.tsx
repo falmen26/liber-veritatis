@@ -6,13 +6,15 @@ import { silentBell } from '../content/silentBell.ts'
 import { evidenceNotes, decisionNotes } from '../content/journal.ts'
 import Codex from './Codex.tsx'
 import Inventory from './Inventory.tsx'
+import Interior from './Interior.tsx'
+import { reflection } from '../engine/interior.ts'
 import { unlockedEntries } from '../engine/codex.ts'
 import { codexEntries } from '../content/codex.ts'
 
 type Props = { state: GameState; onChange: (state: GameState) => void; saveOk: boolean; largeText: boolean; onExit: () => void }
 
 export default function Narrative({ state, onChange, saveOk, largeText, onExit }: Props) {
-  const [reference, setReference] = useState<'journal' | 'codex' | 'inventory'>('journal')
+  const [reference, setReference] = useState<'journal' | 'codex' | 'inventory' | 'interior'>('journal')
   const codexCount = unlockedEntries(codexEntries, state).length
   const heading = useRef<HTMLHeadingElement>(null)
   const clock = clockAt(state.elapsed)
@@ -30,7 +32,7 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
         <aside className="game-sidebar" aria-label="Character status">
           <h2 className="edition">Vigil</h2>
           <dl className="narrative-status" aria-live="polite">
-            <div><dt>Grace change</dt><dd>{state.grace >= 0 ? '+' : ''}{state.grace}</dd></div>
+            <div><dt>Interior life</dt><dd className="interior-status">{reflection(state.interior)}</dd></div>
             <div><dt>Evidence</dt><dd>{state.evidence.length}</dd></div>
             <div><dt>Canonical Hour</dt><dd>{clock.hour}</dd></div>
           </dl>
@@ -49,13 +51,14 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
           </div>
         </article>
         <aside className="game-journal" aria-labelledby="journal-heading">
-          <h2 id="journal-heading" className="edition">{reference === 'codex' ? 'Reference library' : reference === 'inventory' ? 'Inventory' : 'Investigation journal'}</h2>
+          <h2 id="journal-heading" className="edition">{reference === 'codex' ? 'Reference library' : reference === 'inventory' ? 'Inventory' : reference === 'interior' ? 'Interior life' : 'Investigation journal'}</h2>
           <div className="reference-switch" role="group" aria-label="Reference view">
             <button type="button" aria-pressed={reference === 'journal'} onClick={() => setReference('journal')}>Journal</button>
             <button type="button" aria-pressed={reference === 'codex'} onClick={() => setReference('codex')}>Codex ({codexCount})</button>
             <button type="button" aria-pressed={reference === 'inventory'} onClick={() => setReference('inventory')}>Inventory ({state.inventory.length})</button>
+            <button type="button" aria-pressed={reference === 'interior'} onClick={() => setReference('interior')}>Conscience</button>
           </div>
-          {reference === 'codex' ? <Codex state={state} /> : reference === 'inventory' ? <Inventory state={state} /> : <>
+          {reference === 'codex' ? <Codex state={state} /> : reference === 'inventory' ? <Inventory state={state} /> : reference === 'interior' ? <Interior state={state.interior} /> : <>
           <h3>Evidence</h3>
           {state.evidence.length === 0 ? <p>No evidence discovered.</p> : <ul>{state.evidence.map(id => <li key={id}><strong>{evidenceNotes[id]?.title ?? id}</strong><p>{evidenceNotes[id]?.description}</p></li>)}</ul>}
           <h3>Decisions</h3>
