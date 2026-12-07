@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { availableChoices, choose, startGame } from '../engine/narrative.ts'
+import { availableChoices, choose } from '../engine/narrative.ts'
 import type { GameState } from '../engine/narrative.ts'
 import { clockAt, HOURS } from '../engine/clock.ts'
 import { silentBell } from '../content/silentBell.ts'
@@ -11,9 +11,9 @@ import { reflection } from '../engine/interior.ts'
 import { unlockedEntries } from '../engine/codex.ts'
 import { codexEntries } from '../content/codex.ts'
 
-type Props = { state: GameState; onChange: (state: GameState) => void; saveOk: boolean; largeText: boolean; onExit: () => void; audioEnabled: boolean; onAudioToggle: () => void }
+type Props = { state: GameState; onChange: (state: GameState) => void; onRestart: () => void; saveOk: boolean; largeText: boolean; onExit: () => void; audioEnabled: boolean; audioStatus: string; onAudioResume: () => void; onAudioToggle: () => void }
 
-export default function Narrative({ state, onChange, saveOk, largeText, onExit, audioEnabled, onAudioToggle }: Props) {
+export default function Narrative({ state, onChange, onRestart, saveOk, largeText, onExit, audioEnabled, audioStatus, onAudioResume, onAudioToggle }: Props) {
   const [reference, setReference] = useState<'journal' | 'codex' | 'inventory' | 'interior'>('journal')
   const codexCount = unlockedEntries(codexEntries, state).length
   const heading = useRef<HTMLHeadingElement>(null)
@@ -38,6 +38,7 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit, 
             <div><dt>Canonical Hour</dt><dd>{clock.hour}</dd></div>
           </dl>
           <ol className="canonical-cycle" aria-label="Canonical hours">{HOURS.map((hour, i) => <li key={hour} aria-current={i === clock.index ? 'step' : undefined}>{hour}</li>)}</ol>
+          {audioEnabled && <div className="save-status"><p role="status">{audioStatus}</p><button type="button" onClick={onAudioResume}>Resume sound</button></div>}
           <p role="status" className={saveOk ? 'save-status' : 'save-error'}>{saveOk ? 'Progress saved locally' : 'Unable to save. Browser storage unavailable.'}</p>
         </aside>
         <article className="narrative game-story" aria-label="The Silent Bell">
@@ -48,7 +49,7 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit, 
             {availableChoices(silentBell, state).map((choice, index) => (
               <button key={choice.id} type="button" onClick={() => onChange(choose(silentBell, state, choice.id))}><span aria-hidden="true" className="choice-number">{String(index + 1).padStart(2, '0')}.</span><span className="choice-label">{choice.label}</span>{!!choice.timeCost && <small className="choice-time">+{choice.timeCost} {choice.timeCost === 1 ? 'watch' : 'watches'}</small>}</button>
             ))}
-            {scene.choices.length === 0 && <button type="button" onClick={() => { if (window.confirm('Restart and replace your saved progress?')) onChange(startGame(silentBell)) }}>Restart scenario</button>}
+            {scene.choices.length === 0 && <button type="button" onClick={() => { if (window.confirm('Restart and replace your saved progress?')) onRestart() }}>Restart scenario</button>}
           </div>
         </article>
         <aside className="game-journal" aria-labelledby="journal-heading">
