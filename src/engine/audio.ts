@@ -51,8 +51,10 @@ export class Atmosphere {
         this.wind.connect(filter).connect(this.ambient)
         this.wind.start()
       }
-      if (this.context.state !== 'running') await this.context.resume()
-      if (generation !== this.generation || this.context.state !== 'running') return false
+      // Always request resume while still handling the user's gesture.
+      const context = this.context
+      await context.resume()
+      if (generation !== this.generation || this.context !== context || context.state !== 'running') return false
       if (this.latest) this.apply(this.latest.preferences, this.latest.scene)
       return true
     } catch { if (generation === this.generation) this.dispose(); return false }
@@ -62,6 +64,10 @@ export class Atmosphere {
     this.latest = { preferences, scene }
     if (!this.context || !this.master || !this.ambient || !this.cues) return
     const now = this.context.currentTime
+    this.master.gain.cancelScheduledValues(now)
+    this.ambient.gain.cancelScheduledValues(now)
+    this.cues.gain.cancelScheduledValues(now)
+    this.filter?.frequency.cancelScheduledValues(now)
     this.master.gain.setTargetAtTime(preferences.enabled ? preferences.master : 0, now, 0.035)
     const profile = sceneProfile(scene)
     this.ambient.gain.setTargetAtTime(preferences.ambience * profile.intensity, now, 0.15)
