@@ -1,10 +1,15 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import Narrative from './components/Narrative.tsx'
 import { silentBell } from './content/silentBell.ts'
 import { startGame } from './engine/narrative.ts'
 import type { GameState } from './engine/narrative.ts'
 import { readSave, writeSave } from './engine/persistence.ts'
+
+import { Atmosphere } from './engine/audio.ts'
+import { readAudio, writeAudio, transitionCue } from './engine/audioPreferences.ts'
+import type { AudioPreferences } from './engine/audioPreferences.ts'
+import AudioControls from './components/AudioControls.tsx'
 
 type Screen = 'menu' | 'new' | 'settings' | 'credits'
 
@@ -15,7 +20,48 @@ function App() {
   const [game, setGame] = useState<GameState>(() => startGame(silentBell))
   const [saveOk, setSaveOk] = useState(true)
   const [confirmNew, setConfirmNew] = useState(false)
+  const [audio, setAudio] = useState(readAudio)
+  const [audioStatus, setAudioStatus] = useState('Sound awaits your permission.')
+  const engine = useRef<Atmosphere | null>(null)
+  const audioRequest = useRef(0)
+  useEffect(() => () => { audioRequest.current++; engine.current?.dispose(); engine.current = null }, [])
+
+  async function startAudio(preferences: AudioPreferences, scene: string, preview = false) {
+    if (!preferences.enabled) return
+    const request = ++audioRequest.current
+    const player = engine.current ?? (engine.current = new Atmosphere())
+    const ok = await player.start(preferences, scene)
+    if (request !== audioRequest.current) return
+    setAudioStatus(ok ? 'Sound active.' : 'Sound unavailable. Try enabling it again.')
+    if (ok && preview) player.cue('bell')
+  }
+
+  function stopAudio() {
+    audioRequest.current++
+    engine.current?.dispose()
+    engine.current = null
+  }
+
+  function updateAudio(value: AudioPreferences) {
+    setAudio(value)
+    const persisted = writeAudio(value)
+    if (!value.enabled) {
+      stopAudio()
+      setAudioStatus(persisted ? 'Sound off.' : 'Sound off. Preferences could not be saved.')
+    } else if (!audio.enabled) {
+      void startAudio(value, screen === 'new' ? game.scene : 'opening')
+    } else {
+      engine.current?.apply(value, screen === 'new' ? game.scene : 'opening')
+      if (!persisted) setAudioStatus('Preferences could not be saved.')
+    }
+  }
+
   function updateGame(next: GameState) {
+    if (screen === 'new' && audio.enabled) {
+      const cue = transitionCue(game, next)
+      engine.current?.apply(audio, next.scene)
+      if (cue) engine.current?.cue(cue)
+    }
     setGame(next)
     const ok = writeSave(next)
     setSaveOk(ok)
@@ -25,11 +71,13 @@ function App() {
     updateGame(startGame(silentBell))
     setConfirmNew(false)
     navigate('new')
+    void startAudio(audio, silentBell.start)
   }
   const heading = useRef<HTMLHeadingElement>(null)
 
   function navigate(next: Screen) {
     setConfirmNew(false)
+    if (next !== 'new') stopAudio()
     setScreen(next)
     requestAnimationFrame(() => {
       if (next === 'menu') heading.current?.focus()
@@ -37,7 +85,7 @@ function App() {
     })
   }
 
-  if (screen === 'new') return <Narrative state={game} onChange={updateGame} saveOk={saveOk} largeText={largeText} onExit={() => navigate('menu')} />
+  if (screen === 'new') return <Narrative state={game} onChange={updateGame} saveOk={saveOk} largeText={largeText} onExit={() => navigate('menu')} audioEnabled={audio.enabled} onAudioToggle={() => { if (audio.enabled) updateAudio({...audio,enabled:false}); else updateAudio({...audio,enabled:true}) }} />
 
   return (
     <main className={`manuscript${largeText ? ' large-text' : ''}`} onKeyDown={(event) => {
@@ -62,7 +110,7 @@ function App() {
         {screen === 'menu' ? (
           <nav aria-label="Main menu" className="menu">
             <button type="button" onClick={() => saved ? setConfirmNew(true) : newGame()}>New Game</button>
-            <button type="button" disabled={!saved} onClick={() => { if (saved) { setGame(saved); setSaveOk(true); navigate('new') } }}>Continue {!saved && <small>No saved game</small>}</button>
+            <button type="button" disabled={!saved} onClick={() => { if (saved) { setGame(saved); setSaveOk(true); navigate('new'); void startAudio(audio,saved.scene) } }}>Continue {!saved && <small>No saved game</small>}</button>
             {confirmNew && <div role="group" aria-label="Replace saved game"><p>Start over and replace your saved progress?</p><button type="button" onClick={newGame}>Start over</button><button type="button" onClick={() => setConfirmNew(false)}>Cancel</button></div>}
             <button type="button" onClick={() => navigate('settings')}>Settings</button>
             <button type="button" onClick={() => navigate('credits')}>Credits</button>
@@ -70,6 +118,7 @@ function App() {
         ) : (
           <div className="panel">
             {screen === 'settings' && <label className="setting"><input type="checkbox" checked={largeText} onChange={(event) => setLargeText(event.target.checked)} /> Larger interface text</label>}
+            {screen === 'settings' && <AudioControls preferences={audio} onChange={updateAudio} status={audio.enabled ? audioStatus : 'Sound off.'} onPreview={() => void startAudio(audio,'opening',true)} />}
             {screen === 'credits' && <p>LIBER VERITATIS · Bellringer. An independent narrative RPG in early development.</p>}
             <button type="button" onClick={() => navigate('menu')}>Return to main menu</button>
           </div>
