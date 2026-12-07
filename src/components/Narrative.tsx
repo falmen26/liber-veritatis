@@ -1,20 +1,25 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { availableChoices, choose, startGame } from '../engine/narrative.ts'
 import type { GameState } from '../engine/narrative.ts'
 import { clockAt, HOURS } from '../engine/clock.ts'
 import { silentBell } from '../content/silentBell.ts'
 import { evidenceNotes, decisionNotes } from '../content/journal.ts'
+import Codex from './Codex.tsx'
+import { unlockedEntries } from '../engine/codex.ts'
+import { codexEntries } from '../content/codex.ts'
 
 type Props = { state: GameState; onChange: (state: GameState) => void; saveOk: boolean; largeText: boolean; onExit: () => void }
 
 export default function Narrative({ state, onChange, saveOk, largeText, onExit }: Props) {
+  const [showCodex, setShowCodex] = useState(false)
+  const codexCount = unlockedEntries(codexEntries, state).length
   const heading = useRef<HTMLHeadingElement>(null)
   const clock = clockAt(state.elapsed)
   const scene = silentBell.scenes[state.scene]
   useEffect(() => { heading.current?.focus() }, [state.scene])
   const text = scene.evidenceText && state.evidence.includes(scene.evidenceText.evidence) ? scene.evidenceText.text : scene.text
   return (
-    <main className={`game-shell${largeText ? ' large-text' : ''}`} onKeyDown={event => { if (event.key === 'Escape') onExit() }}>
+    <main className={`game-shell${largeText ? ' large-text' : ''}`} onKeyDown={event => { if (event.key === 'Escape') { if (showCodex) setShowCodex(false); else onExit() } }}>
       <header className="game-header">
         <h1>LIBER VERITATIS</h1>
         <span className="edition">Day {clock.day} · {clock.hour}</span>
@@ -43,11 +48,17 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
           </div>
         </article>
         <aside className="game-journal" aria-labelledby="journal-heading">
-          <h2 id="journal-heading" className="edition">Investigation journal</h2>
+          <h2 id="journal-heading" className="edition">{showCodex ? 'Reference library' : 'Investigation journal'}</h2>
+          <div className="reference-switch" role="group" aria-label="Reference view">
+            <button type="button" aria-pressed={!showCodex} onClick={() => setShowCodex(false)}>Journal</button>
+            <button type="button" aria-pressed={showCodex} onClick={() => setShowCodex(true)}>Codex ({codexCount})</button>
+          </div>
+          {showCodex ? <Codex state={state} /> : <>
           <h3>Evidence</h3>
           {state.evidence.length === 0 ? <p>No evidence discovered.</p> : <ul>{state.evidence.map(id => <li key={id}><strong>{evidenceNotes[id]?.title ?? id}</strong><p>{evidenceNotes[id]?.description}</p></li>)}</ul>}
           <h3>Decisions</h3>
           {state.history.length === 0 ? <p>No decisions recorded.</p> : <ol>{state.history.map((id, i) => <li key={`${i}-${id}`}>{decisionNotes[id] ?? id}</li>)}</ol>}
+          </>}
         </aside>
       </div>
       <footer>Chapel · Monastery <span>Bellringer · 0.0.1</span></footer>
