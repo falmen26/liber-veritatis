@@ -20,8 +20,8 @@ function App() {
   const [game, setGame] = useState<GameState>(() => startGame(silentBell))
   const [saveOk, setSaveOk] = useState(true)
   const [confirmNew, setConfirmNew] = useState(false)
-  const [audio, setAudio] = useState(readAudio)
-  const [audioStatus, setAudioStatus] = useState('Sound awaits your permission.')
+  const [audio, setAudio] = useState(() => readAudio())
+  const [audioStatus, setAudioStatus] = useState(() => readAudio().enabled ? 'Saved sound settings restored. Sound resumes when you enter the game or preview a cue.' : 'Sound off.')
   const engine = useRef<Atmosphere | null>(null)
   const audioRequest = useRef(0)
   useEffect(() => () => { audioRequest.current++; engine.current?.dispose(); engine.current = null }, [])
@@ -48,7 +48,7 @@ function App() {
     if (!value.enabled) {
       stopAudio()
       setAudioStatus(persisted ? 'Sound off.' : 'Sound off. Preferences could not be saved.')
-    } else if (!audio.enabled) {
+    } else if (!audio.enabled || !engine.current) {
       void startAudio(value, screen === 'new' ? game.scene : 'opening')
     } else {
       engine.current?.apply(value, screen === 'new' ? game.scene : 'opening')
@@ -77,7 +77,10 @@ function App() {
 
   function navigate(next: Screen) {
     setConfirmNew(false)
-    if (next !== 'new') stopAudio()
+    if (next !== 'new') {
+      stopAudio()
+      setAudioStatus(audio.enabled ? 'Sound preferences retained. Enter the game or preview a cue to resume.' : 'Sound off.')
+    }
     setScreen(next)
     requestAnimationFrame(() => {
       if (next === 'menu') heading.current?.focus()
@@ -118,7 +121,7 @@ function App() {
         ) : (
           <div className="panel">
             {screen === 'settings' && <label className="setting"><input type="checkbox" checked={largeText} onChange={(event) => setLargeText(event.target.checked)} /> Larger interface text</label>}
-            {screen === 'settings' && <AudioControls preferences={audio} onChange={updateAudio} status={audio.enabled ? audioStatus : 'Sound off.'} onPreview={() => void startAudio(audio,'opening',true)} />}
+            {screen === 'settings' && <AudioControls preferences={audio} onChange={updateAudio} status={audioStatus} onPreview={() => void startAudio(audio,'opening',true)} />}
             {screen === 'credits' && <p>LIBER VERITATIS · Bellringer. An independent narrative RPG in early development.</p>}
             <button type="button" onClick={() => navigate('menu')}>Return to main menu</button>
           </div>
