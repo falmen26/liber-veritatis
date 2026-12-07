@@ -103,3 +103,10 @@ footer { font-size: .75rem; color: var(--muted); }
 .inventory h3, .inventory p { margin: 0; }
 .inventory-entry summary { overflow-wrap: anywhere; }
 .item-quantity { color: var(--gold); font-size: .85em; white-space: nowrap; }
+
+.game-sidebar .narrative-status .interior-status { font-size: .9em; line-height: 1.5; color: var(--parchment); }
+.interior { display: grid; gap: .75rem; }
+.interior h3, .interior h4, .interior p, .interior ol { margin: 0; }
+.interior h4 { font-weight: normal; color: var(--gold); }
+.interior .interior-note { border-top: 1px solid #756243; padding-top: .75rem; font-style: italic; }
+@media (max-width: 650px) { .game-sidebar .narrative-status > div:first-child { grid-column: 1 / -1; } }
