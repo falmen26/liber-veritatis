@@ -86,3 +86,15 @@ footer { font-size: .75rem; color: var(--muted); }
 .choice-label { flex: 1; }
 .choice-time { color: var(--muted); font-size: .75em; white-space: nowrap; }
 @media (max-width: 650px) { .canonical-cycle { grid-template-columns: repeat(4, minmax(0, 1fr)); } .canonical-cycle li { padding: .2rem; overflow-wrap: anywhere; } .game-story button { flex-wrap: wrap; } }
+
+.reference-switch { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.reference-switch button { flex: 1 1 auto; padding: .5rem; }
+.reference-switch button[aria-pressed="true"] { border-color: var(--gold); background: #35291d; color: var(--parchment); }
+.codex { display: grid; gap: .75rem; }
+.codex h3, .codex p { margin: 0; }
+.codex label { display: grid; gap: .25rem; font-size: .9em; color: var(--muted); }
+.codex input, .codex select { width: 100%; min-width: 0; min-height: 44px; font: inherit; background: var(--ink); color: var(--parchment); border: 1px solid #756243; padding: .5rem; border-radius: 0; }
+.codex-entry { border: 1px solid #756243; padding: .65rem; overflow-wrap: anywhere; }
+.codex-entry summary { cursor: pointer; min-height: 44px; padding-block: .5rem; color: var(--parchment); }
+.codex-entry p { margin-top: .5rem; }
+.codex-entry .edition { color: var(--gold); letter-spacing: .1em; }
