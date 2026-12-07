@@ -5,13 +5,14 @@ import { clockAt, HOURS } from '../engine/clock.ts'
 import { silentBell } from '../content/silentBell.ts'
 import { evidenceNotes, decisionNotes } from '../content/journal.ts'
 import Codex from './Codex.tsx'
+import Inventory from './Inventory.tsx'
 import { unlockedEntries } from '../engine/codex.ts'
 import { codexEntries } from '../content/codex.ts'
 
 type Props = { state: GameState; onChange: (state: GameState) => void; saveOk: boolean; largeText: boolean; onExit: () => void }
 
 export default function Narrative({ state, onChange, saveOk, largeText, onExit }: Props) {
-  const [showCodex, setShowCodex] = useState(false)
+  const [reference, setReference] = useState<'journal' | 'codex' | 'inventory'>('journal')
   const codexCount = unlockedEntries(codexEntries, state).length
   const heading = useRef<HTMLHeadingElement>(null)
   const clock = clockAt(state.elapsed)
@@ -19,7 +20,7 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
   useEffect(() => { heading.current?.focus() }, [state.scene])
   const text = scene.evidenceText && state.evidence.includes(scene.evidenceText.evidence) ? scene.evidenceText.text : scene.text
   return (
-    <main className={`game-shell${largeText ? ' large-text' : ''}`} onKeyDown={event => { if (event.key === 'Escape') { if (showCodex) setShowCodex(false); else onExit() } }}>
+    <main className={`game-shell${largeText ? ' large-text' : ''}`} onKeyDown={event => { if (event.key === 'Escape') { if (reference !== 'journal') setReference('journal'); else onExit() } }}>
       <header className="game-header">
         <h1>LIBER VERITATIS</h1>
         <span className="edition">Day {clock.day} · {clock.hour}</span>
@@ -48,12 +49,13 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
           </div>
         </article>
         <aside className="game-journal" aria-labelledby="journal-heading">
-          <h2 id="journal-heading" className="edition">{showCodex ? 'Reference library' : 'Investigation journal'}</h2>
+          <h2 id="journal-heading" className="edition">{reference === 'codex' ? 'Reference library' : reference === 'inventory' ? 'Inventory' : 'Investigation journal'}</h2>
           <div className="reference-switch" role="group" aria-label="Reference view">
-            <button type="button" aria-pressed={!showCodex} onClick={() => setShowCodex(false)}>Journal</button>
-            <button type="button" aria-pressed={showCodex} onClick={() => setShowCodex(true)}>Codex ({codexCount})</button>
+            <button type="button" aria-pressed={reference === 'journal'} onClick={() => setReference('journal')}>Journal</button>
+            <button type="button" aria-pressed={reference === 'codex'} onClick={() => setReference('codex')}>Codex ({codexCount})</button>
+            <button type="button" aria-pressed={reference === 'inventory'} onClick={() => setReference('inventory')}>Inventory ({state.inventory.length})</button>
           </div>
-          {showCodex ? <Codex state={state} /> : <>
+          {reference === 'codex' ? <Codex state={state} /> : reference === 'inventory' ? <Inventory state={state} /> : <>
           <h3>Evidence</h3>
           {state.evidence.length === 0 ? <p>No evidence discovered.</p> : <ul>{state.evidence.map(id => <li key={id}><strong>{evidenceNotes[id]?.title ?? id}</strong><p>{evidenceNotes[id]?.description}</p></li>)}</ul>}
           <h3>Decisions</h3>
