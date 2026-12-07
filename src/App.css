@@ -110,3 +110,9 @@ footer { font-size: .75rem; color: var(--muted); }
 .interior h4 { font-weight: normal; color: var(--gold); }
 .interior .interior-note { border-top: 1px solid #756243; padding-top: .75rem; font-style: italic; }
 @media (max-width: 650px) { .game-sidebar .narrative-status > div:first-child { grid-column: 1 / -1; } }
+
+.audio-controls { display: grid; gap: .8rem; text-align: left; border: 1px solid #756243; padding: 1rem; min-width: 0; }
+.audio-controls legend { color: var(--gold); }
+.audio-slider { display: grid; gap: .3rem; }
+.audio-slider input { width: 100%; accent-color: var(--gold); }
+.audio-controls p { font-size: .85em; color: var(--muted); }
