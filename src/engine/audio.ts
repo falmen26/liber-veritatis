@@ -11,11 +11,17 @@ export class Atmosphere {
   private filter: BiquadFilterNode | null = null
   private latest: { preferences: AudioPreferences; scene: string } | null = null
 
+  isRunning(): boolean { return this.context?.state === 'running' }
+
   async start(preferences: AudioPreferences, scene: string): Promise<boolean> {
     if (!preferences.enabled) return false
     const generation = ++this.generation
     this.latest = { preferences, scene }
     try {
+      if (this.context?.state === 'closed') {
+        this.dispose()
+        return this.start(preferences, scene)
+      }
       if (!this.context) {
         const context = new AudioContext()
         this.context = context
@@ -45,7 +51,7 @@ export class Atmosphere {
         this.wind.connect(filter).connect(this.ambient)
         this.wind.start()
       }
-      await this.context.resume()
+      if (this.context.state !== 'running') await this.context.resume()
       if (generation !== this.generation || this.context.state !== 'running') return false
       if (this.latest) this.apply(this.latest.preferences, this.latest.scene)
       return true
