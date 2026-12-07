@@ -1,4 +1,4 @@
-import { sceneAmbience } from './audioPreferences.ts'
+import { sceneProfile } from './audioPreferences.ts'
 import type { AudioPreferences } from './audioPreferences.ts'
 
 export class Atmosphere {
@@ -8,10 +8,13 @@ export class Atmosphere {
   private cues: GainNode | null = null
   private wind: AudioBufferSourceNode | null = null
   private generation = 0
+  private filter: BiquadFilterNode | null = null
+  private latest: { preferences: AudioPreferences; scene: string } | null = null
 
   async start(preferences: AudioPreferences, scene: string): Promise<boolean> {
     if (!preferences.enabled) return false
     const generation = ++this.generation
+    this.latest = { preferences, scene }
     try {
       if (!this.context) {
         const context = new AudioContext()
@@ -30,11 +33,12 @@ export class Atmosphere {
         let last = 0
         for (let i = 0; i < samples.length; i++) {
           last = (last + 0.025 * (Math.random() * 2 - 1)) / 1.025
-          samples[i] = last
+          samples[i] = Math.max(-1, Math.min(1, last * 5 + (Math.random() * 2 - 1) * 0.12))
         }
         const filter = context.createBiquadFilter()
         filter.type = 'lowpass'
         filter.frequency.value = 340
+        this.filter = filter
         this.wind = context.createBufferSource()
         this.wind.buffer = buffer
         this.wind.loop = true
@@ -43,16 +47,19 @@ export class Atmosphere {
       }
       await this.context.resume()
       if (generation !== this.generation || this.context.state !== 'running') return false
-      this.apply(preferences, scene)
+      if (this.latest) this.apply(this.latest.preferences, this.latest.scene)
       return true
-    } catch { this.dispose(); return false }
+    } catch { if (generation === this.generation) this.dispose(); return false }
   }
 
   apply(preferences: AudioPreferences, scene: string) {
+    this.latest = { preferences, scene }
     if (!this.context || !this.master || !this.ambient || !this.cues) return
     const now = this.context.currentTime
     this.master.gain.setTargetAtTime(preferences.enabled ? preferences.master : 0, now, 0.035)
-    this.ambient.gain.setTargetAtTime(preferences.ambience * sceneAmbience(scene), now, 0.15)
+    const profile = sceneProfile(scene)
+    this.ambient.gain.setTargetAtTime(preferences.ambience * profile.intensity, now, 0.15)
+    this.filter?.frequency.setTargetAtTime(profile.cutoff, now, 0.15)
     this.cues.gain.setTargetAtTime(preferences.cues, now, 0.035)
   }
 
@@ -83,6 +90,8 @@ export class Atmosphere {
     try { this.wind?.stop() } catch { /* already stopped */ }
     this.wind?.disconnect()
     this.wind = null
+    this.filter = null
+    this.latest = null
     this.master = null
     this.ambient = null
     this.cues = null
