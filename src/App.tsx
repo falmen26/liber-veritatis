@@ -32,7 +32,7 @@ function App() {
     const player = engine.current ?? (engine.current = new Atmosphere())
     const ok = await player.start(preferences, scene)
     if (request !== audioRequest.current) return
-    setAudioStatus(ok ? 'Sound active.' : 'Sound unavailable. Try enabling it again.')
+    setAudioStatus(ok ? 'Sound active.' : 'Sound unavailable. Press Resume sound to retry.')
     if (ok && preview) player.cue('bell')
   }
 
@@ -58,8 +58,11 @@ function App() {
 
   function restartGame() {
     const initial = startGame(silentBell)
-    updateGame(initial)
+    // Start from the confirmation button's user gesture, without a native modal.
+    // Rebuild the graph once, rather than racing two resume requests.
+    stopAudio()
     if (audio.enabled) void startAudio(audio, initial.scene)
+    persistGame(initial)
   }
 
   function updateGame(next: GameState) {
@@ -73,6 +76,10 @@ function App() {
         void startAudio(audio, next.scene)
       }
     }
+    persistGame(next)
+  }
+
+  function persistGame(next: GameState) {
     setGame(next)
     const ok = writeSave(next)
     setSaveOk(ok)
