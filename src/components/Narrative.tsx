@@ -11,9 +11,9 @@ import { reflection } from '../engine/interior.ts'
 import { unlockedEntries } from '../engine/codex.ts'
 import { codexEntries } from '../content/codex.ts'
 
-type Props = { state: GameState; onChange: (state: GameState) => void; saveOk: boolean; largeText: boolean; onExit: () => void }
+type Props = { state: GameState; onChange: (state: GameState) => void; saveOk: boolean; largeText: boolean; onExit: () => void; audioEnabled: boolean; onAudioToggle: () => void }
 
-export default function Narrative({ state, onChange, saveOk, largeText, onExit }: Props) {
+export default function Narrative({ state, onChange, saveOk, largeText, onExit, audioEnabled, onAudioToggle }: Props) {
   const [reference, setReference] = useState<'journal' | 'codex' | 'inventory' | 'interior'>('journal')
   const codexCount = unlockedEntries(codexEntries, state).length
   const heading = useRef<HTMLHeadingElement>(null)
@@ -26,6 +26,7 @@ export default function Narrative({ state, onChange, saveOk, largeText, onExit }
       <header className="game-header">
         <h1>LIBER VERITATIS</h1>
         <span className="edition">Day {clock.day} · {clock.hour}</span>
+        <button type="button" aria-pressed={audioEnabled} onClick={onAudioToggle}>{audioEnabled ? "Mute sound" : "Enable sound"}</button>
         <button type="button" onClick={onExit}>Return to main menu</button>
       </header>
       <div className="game-grid">
