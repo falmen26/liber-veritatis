@@ -17,8 +17,11 @@ export function writeAudio(value: AudioPreferences, storage?: Pick<Storage, 'set
 }
 export function sceneAmbience(scene: string): number {
   switch (scene) {
-    case 'opening': case 'prayer': return 0.25
-    case 'ending': return 0.7
+    case 'opening': return 0.45
+    case 'prayer': return 0.18
+    case 'inspect': return 0.8
+    case 'question': return 0.5
+    case 'ending': return 0.9
     case 'accusation': return 0.15
     default: return 0.4
   }
@@ -28,4 +31,9 @@ export function transitionCue(before: {scene:string;elapsed:number}, after: {sce
   if (after.scene === 'inspect' && before.scene !== 'inspect') return 'discovery'
   // The missing bell is central to this chapter. No tolls are heard here.
   return null
+}
+
+export function sceneProfile(scene: string) {
+  const cutoff = scene === 'prayer' ? 180 : scene === 'accusation' ? 250 : scene === 'inspect' ? 1250 : scene === 'ending' ? 950 : scene === 'question' ? 550 : 380
+  return { intensity: sceneAmbience(scene), cutoff }
 }
