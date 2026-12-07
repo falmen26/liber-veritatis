@@ -1,9 +1,9 @@
-name: Narrative validation
+name: Foundation validation
 on:
   push:
-    branches: [bellringer/narrative-engine, bellringer/gameplay-systems, bellringer/canonical-hours, bellringer/codex, bellringer/inventory, bellringer/grace, bellringer/audio, main]
+    branches: [main, 'bellringer/**']
   pull_request:
-    branches: [main, bellringer/visual-identity, bellringer/narrative-engine, bellringer/gameplay-systems, bellringer/canonical-hours, bellringer/codex, bellringer/inventory, bellringer/grace]
+    branches: [main, 'bellringer/**']
 permissions:
   contents: read
 jobs:
