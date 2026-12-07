@@ -56,11 +56,22 @@ function App() {
     }
   }
 
+  function restartGame() {
+    const initial = startGame(silentBell)
+    updateGame(initial)
+    if (audio.enabled) void startAudio(audio, initial.scene)
+  }
+
   function updateGame(next: GameState) {
     if (screen === 'new' && audio.enabled) {
       const cue = transitionCue(game, next)
-      engine.current?.apply(audio, next.scene)
-      if (cue) engine.current?.cue(cue)
+      const player = engine.current
+      if (player?.isRunning()) {
+        player.apply(audio, next.scene)
+        if (cue) player.cue(cue)
+      } else {
+        void startAudio(audio, next.scene)
+      }
     }
     setGame(next)
     const ok = writeSave(next)
@@ -88,7 +99,7 @@ function App() {
     })
   }
 
-  if (screen === 'new') return <Narrative state={game} onChange={updateGame} saveOk={saveOk} largeText={largeText} onExit={() => navigate('menu')} audioEnabled={audio.enabled} onAudioToggle={() => { if (audio.enabled) updateAudio({...audio,enabled:false}); else updateAudio({...audio,enabled:true}) }} />
+  if (screen === 'new') return <Narrative state={game} onChange={updateGame} onRestart={restartGame} saveOk={saveOk} largeText={largeText} onExit={() => navigate('menu')} audioEnabled={audio.enabled} audioStatus={audioStatus} onAudioResume={() => void startAudio(audio, game.scene)} onAudioToggle={() => { if (audio.enabled) updateAudio({...audio,enabled:false}); else updateAudio({...audio,enabled:true}) }} />
 
   return (
     <main className={`manuscript${largeText ? ' large-text' : ''}`} onKeyDown={(event) => {
