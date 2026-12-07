@@ -2,17 +2,19 @@ import { advanceClock, clockAt } from './clock.ts'
 import type { CanonicalHour } from './clock.ts'
 import { changeItem, itemQuantity } from './inventory.ts'
 import type { ItemStack } from './inventory.ts'
+import { beginInterior, recordAct, spiritualActs } from './interior.ts'
+import type { InteriorState, SpiritualAct } from './interior.ts'
 
 export type Condition = { kind: 'missingEvidence'; evidence: string } | { kind: 'atHour'; hour: CanonicalHour } | { kind: 'hasItem'; id: string; quantity: number }
-export type Effect = { kind: 'grace'; delta: number } | { kind: 'evidence'; evidence: string } | { kind: 'item'; id: string; delta: number }
+export type Effect = { kind: 'grace'; delta: number } | { kind: 'evidence'; evidence: string } | { kind: 'item'; id: string; delta: number } | { kind: 'interior'; act: SpiritualAct }
 export type Choice = { id: string; label: string; next: string; condition?: Condition; timeCost?: number; effects?: readonly Effect[] }
 export type Scene = { title: string; text: string; choices: readonly Choice[]; evidenceText?: { evidence: string; text: string } }
 export type Story = { start: string; scenes: Readonly<Record<string, Scene>> }
-export type GameState = { scene: string; elapsed: number; grace: number; evidence: readonly string[]; history: readonly string[]; inventory: readonly ItemStack[] }
+export type GameState = { scene: string; elapsed: number; grace: number; evidence: readonly string[]; history: readonly string[]; inventory: readonly ItemStack[]; interior: InteriorState }
 
 export function startGame(story: Story): GameState {
   if (!Object.hasOwn(story.scenes, story.start)) throw new Error('Invalid starting scene')
-  return { scene: story.start, elapsed: 0, grace: 0, evidence: [], history: [], inventory: [] }
+  return { scene: story.start, elapsed: 0, grace: 0, evidence: [], history: [], inventory: [], interior: beginInterior() }
 }
 
 export function availableChoices(story: Story, state: GameState): readonly Choice[] {
@@ -27,18 +29,23 @@ export function choose(story: Story, state: GameState, choiceId: string): GameSt
   try { elapsed = advanceClock(state.elapsed, choice.timeCost ?? 0) }
   catch { return state }
   let inventory = [...state.inventory]
+  let interior = state.interior
   let grace = state.grace
   const evidence = new Set(state.evidence)
   for (const effect of choice.effects ?? []) {
     if (effect.kind === 'grace') grace += effect.delta
     else if (effect.kind === 'evidence') evidence.add(effect.evidence)
-    else {
+    else if (effect.kind === 'interior') {
+      const next = recordAct(interior, effect.act)
+      if (!next) return state
+      interior = next
+    } else {
       const next = changeItem(inventory, effect.id, effect.delta)
       if (!next) return state
       inventory = next
     }
   }
-  return { scene: choice.next, elapsed, grace, inventory, evidence: [...evidence], history: [...state.history, choice.id] }
+  return { scene: choice.next, elapsed, grace, inventory, interior, evidence: [...evidence], history: [...state.history, choice.id] }
 }
 
 export function validateStory(story: Story): string[] {
@@ -51,6 +58,7 @@ export function validateStory(story: Story): string[] {
       ids.add(choice.id)
       if (choice.condition?.kind === 'hasItem' && (!choice.condition.id || !Number.isSafeInteger(choice.condition.quantity) || choice.condition.quantity <= 0)) errors.push(`Invalid item condition ${id}/${choice.id}`)
       for (const effect of choice.effects ?? []) if (effect.kind === 'item' && (!effect.id || !Number.isSafeInteger(effect.delta))) errors.push(`Invalid item effect ${id}/${choice.id}`)
+      for (const effect of choice.effects ?? []) if (effect.kind === 'interior' && !spiritualActs.includes(effect.act)) errors.push(`Invalid interior effect ${id}/${choice.id}`)
       if (choice.timeCost !== undefined && (!Number.isSafeInteger(choice.timeCost) || choice.timeCost < 0)) errors.push(`Invalid time cost ${id}/${choice.id}`)
       if (!Object.hasOwn(story.scenes, choice.next)) errors.push(`Missing destination ${choice.next}`)
     }
