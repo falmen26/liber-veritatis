@@ -7,6 +7,7 @@ import { evidenceNotes, decisionNotes } from '../content/journal.ts'
 import Codex from './Codex.tsx'
 import Inventory from './Inventory.tsx'
 import Interior from './Interior.tsx'
+import People from './People.tsx'
 import WorldMap from './WorldMap.tsx'
 import { abbey, sceneLocation } from '../content/abbey.ts'
 import { reflection } from '../engine/interior.ts'
@@ -17,7 +18,7 @@ type Props = { state: GameState; onChange: (state: GameState) => void; onRestart
 
 export default function Narrative({ state, onChange, onRestart, saveOk, largeText, onExit, audioEnabled, audioStatus, onAudioResume, onAudioToggle }: Props) {
   const [confirmRestart, setConfirmRestart] = useState(false)
-  const [reference, setReference] = useState<'journal' | 'codex' | 'inventory' | 'interior' | 'map'>('journal')
+  const [reference, setReference] = useState<'journal' | 'codex' | 'inventory' | 'interior' | 'map' | 'people'>('journal')
   const codexCount = unlockedEntries(codexEntries, state).length
   const heading = useRef<HTMLHeadingElement>(null)
   const clock = clockAt(state.elapsed)
@@ -64,15 +65,16 @@ export default function Narrative({ state, onChange, onRestart, saveOk, largeTex
           </div>
         </article>
         <aside className="game-journal" aria-labelledby="journal-heading">
-          <h2 id="journal-heading" className="edition">{reference === 'codex' ? 'Reference library' : reference === 'inventory' ? 'Inventory' : reference === 'interior' ? 'Interior life' : reference === 'map' ? 'Abbey map' : 'Investigation journal'}</h2>
+          <h2 id="journal-heading" className="edition">{reference === 'codex' ? 'Reference library' : reference === 'inventory' ? 'Inventory' : reference === 'interior' ? 'Interior life' : reference === 'map' ? 'Abbey map' : reference === 'people' ? 'People of the abbey' : 'Investigation journal'}</h2>
           <div className="reference-switch" role="group" aria-label="Reference view">
             <button type="button" aria-pressed={reference === 'journal'} onClick={() => setReference('journal')}>Journal</button>
             <button type="button" aria-pressed={reference === 'codex'} onClick={() => setReference('codex')}>Codex ({codexCount})</button>
             <button type="button" aria-pressed={reference === 'inventory'} onClick={() => setReference('inventory')}>Inventory ({state.inventory.length})</button>
             <button type="button" aria-pressed={reference === 'interior'} onClick={() => setReference('interior')}>Conscience</button>
             <button type="button" aria-pressed={reference === 'map'} onClick={() => setReference('map')}>Map</button>
+            <button type="button" aria-pressed={reference === 'people'} onClick={() => setReference('people')}>People</button>
           </div>
-          {reference === 'codex' ? <Codex state={state} /> : reference === 'inventory' ? <Inventory state={state} /> : reference === 'interior' ? <Interior state={state.interior} /> : reference === 'map' ? <WorldMap state={state} /> : <>
+          {reference === 'codex' ? <Codex state={state} /> : reference === 'inventory' ? <Inventory state={state} /> : reference === 'interior' ? <Interior state={state.interior} /> : reference === 'map' ? <WorldMap state={state} /> : reference === 'people' ? <People state={state} /> : <>
           <h3>Evidence</h3>
           {state.evidence.length === 0 ? <p>No evidence discovered.</p> : <ul>{state.evidence.map(id => <li key={id}><strong>{evidenceNotes[id]?.title ?? id}</strong><p>{evidenceNotes[id]?.description}</p></li>)}</ul>}
           <h3>Decisions</h3>
