@@ -14,13 +14,13 @@ test('prayer changes grace without mutating initial state', () => {
   assert.equal(initial.grace, 0)
   assert.deepEqual(next.history, ['pray'])
 })
-test('investigation collects unique evidence and reaches ending', () => {
+test('investigation collects unique evidence and reaches the exploration checkpoint', () => {
   const next = choose(silentBell, startGame(silentBell), 'inspect')
   assert.deepEqual(next.evidence, ['torn-parchment'])
   assert.equal(choose(silentBell, next, 'inspect'), next)
   const end = choose(silentBell, next, 'leave')
   assert.equal(end.scene, 'ending')
-  assert.equal(availableChoices(silentBell, end).length, 0)
+  assert.ok(availableChoices(silentBell, end).some(choice => choice.id === 'travel-scriptorium'))
 })
 test('questioning permits leaving without evidence', () => {
   const next = choose(silentBell, startGame(silentBell), 'question')
