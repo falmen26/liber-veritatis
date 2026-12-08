@@ -124,3 +124,8 @@ footer { font-size: .75rem; color: var(--muted); }
 .world-map li small { display: block; opacity: .8; }
 .world-map li[aria-current="location"] { color: var(--gold); font-weight: bold; }
 .world-map .map-note { font-style: italic; border-top: 1px solid #756243; padding-top: .75rem; }
+
+.people { display: grid; gap: .75rem; }
+.people h3, .people p, .people ul { margin: 0; }
+.people li small { display: block; color: var(--muted); }
+.people .map-note { font-style: italic; border-top: 1px solid #756243; padding-top: .75rem; }
