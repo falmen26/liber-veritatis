@@ -1,7 +1,11 @@
+import { abbey } from './abbey.ts'
+
 export const evidenceNotes: Readonly<Record<string, { title: string; description: string }>> = {
   'torn-parchment': { title: 'Torn parchment', description: 'Found beside the bell rope. Its edges are stained with wax.' },
 }
 export const decisionNotes: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(abbey.locations.map(place => ['travel-' + place.id, 'Went to the ' + place.title.toLowerCase() + '.'])),
+  'request-permission': 'Received permission to enter the sacristy.',
   pray: 'Knelt before the altar.',
   inspect: 'Examined the bell rope.',
   question: 'Questioned the sacristan.',

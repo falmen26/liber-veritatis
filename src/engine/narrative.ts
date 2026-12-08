@@ -5,7 +5,7 @@ import type { ItemStack } from './inventory.ts'
 import { beginInterior, recordAct, spiritualActs } from './interior.ts'
 import type { InteriorState, SpiritualAct } from './interior.ts'
 
-export type Condition = { kind: 'missingEvidence'; evidence: string } | { kind: 'atHour'; hour: CanonicalHour } | { kind: 'hasItem'; id: string; quantity: number }
+export type Condition = { kind: 'missingEvidence'; evidence: string } | { kind: 'atHour'; hour: CanonicalHour } | { kind: 'hasItem'; id: string; quantity: number } | { kind: 'hasDecision'; id: string } | { kind: 'missingDecision'; id: string }
 export type Effect = { kind: 'grace'; delta: number } | { kind: 'evidence'; evidence: string } | { kind: 'item'; id: string; delta: number } | { kind: 'interior'; act: SpiritualAct }
 export type Choice = { id: string; label: string; next: string; condition?: Condition; timeCost?: number; effects?: readonly Effect[] }
 export type Scene = { title: string; text: string; choices: readonly Choice[]; evidenceText?: { evidence: string; text: string } }
@@ -19,7 +19,7 @@ export function startGame(story: Story): GameState {
 
 export function availableChoices(story: Story, state: GameState): readonly Choice[] {
   return (story.scenes[state.scene]?.choices ?? []).filter(choice =>
-    !choice.condition || (choice.condition.kind === 'missingEvidence' ? !state.evidence.includes(choice.condition.evidence) : choice.condition.kind === 'atHour' ? clockAt(state.elapsed).hour === choice.condition.hour : Number.isSafeInteger(choice.condition.quantity) && choice.condition.quantity > 0 && itemQuantity(state.inventory, choice.condition.id) >= choice.condition.quantity))
+    !choice.condition || (choice.condition.kind === 'missingEvidence' ? !state.evidence.includes(choice.condition.evidence) : choice.condition.kind === 'atHour' ? clockAt(state.elapsed).hour === choice.condition.hour : choice.condition.kind === 'hasDecision' ? state.history.includes(choice.condition.id) : choice.condition.kind === 'missingDecision' ? !state.history.includes(choice.condition.id) : Number.isSafeInteger(choice.condition.quantity) && choice.condition.quantity > 0 && itemQuantity(state.inventory, choice.condition.id) >= choice.condition.quantity))
 }
 
 export function choose(story: Story, state: GameState, choiceId: string): GameState {
@@ -56,6 +56,7 @@ export function validateStory(story: Story): string[] {
     for (const choice of scene.choices) {
       if (ids.has(choice.id)) errors.push(`Duplicate choice ${id}/${choice.id}`)
       ids.add(choice.id)
+      if ((choice.condition?.kind === 'hasDecision' || choice.condition?.kind === 'missingDecision') && !choice.condition.id) errors.push(`Invalid decision condition ${id}/${choice.id}`)
       if (choice.condition?.kind === 'hasItem' && (!choice.condition.id || !Number.isSafeInteger(choice.condition.quantity) || choice.condition.quantity <= 0)) errors.push(`Invalid item condition ${id}/${choice.id}`)
       for (const effect of choice.effects ?? []) if (effect.kind === 'item' && (!effect.id || !Number.isSafeInteger(effect.delta))) errors.push(`Invalid item effect ${id}/${choice.id}`)
       for (const effect of choice.effects ?? []) if (effect.kind === 'interior' && !spiritualActs.includes(effect.act)) errors.push(`Invalid interior effect ${id}/${choice.id}`)
