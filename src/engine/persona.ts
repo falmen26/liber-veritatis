@@ -24,8 +24,7 @@ export function disposition(id: string, history: readonly string[]): 'guarded' |
 }
 export function metCharacter(id: string, history: readonly string[]): boolean {
   return history.some(decision => decision === 'talk-'+id || decision.startsWith('talk-'+id+'--')) ||
-    (id === 'matthias' && history.includes('question')) ||
-    (id === 'anselm' && history.includes('request-permission'))
+    (id === 'matthias' && history.includes('question'))
 }
 export function response(character: Character, relation: ReturnType<typeof disposition>): string {
   if (character.id === 'matthias' && relation === 'guarded') return 'Brother Matthias draws back. “You have already spoken against me without proof. I would rather not speak of the matter now.”'
